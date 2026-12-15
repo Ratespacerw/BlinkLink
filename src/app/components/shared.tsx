@@ -25,27 +25,12 @@ export interface Ack {
   error?: string;
   expiresAt?: number;
   serverNow?: number;
-  isCreator?: boolean;
   count?: number;
 }
 
-// A random id kept only in memory. It lasts while the app stays open (home -> room navigation)
-// but a page refresh creates a new one, so a refreshed creator is no longer the creator.
-// The server uses it to know who created a room.
-let clientId: string | null = null;
-
-export function getClientId(): string {
-  if (!clientId) {
-    clientId =
-      typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  }
-  return clientId;
-}
-
 // One-shot request: connect, emit, wait for the server's reply, disconnect
-export function socketRequest(event: string, payload: unknown, timeoutMs = 5000): Promise<Ack> {
+// (60s default so a sleeping free-tier server has time to wake up)
+export function socketRequest(event: string, payload: unknown, timeoutMs = 60000): Promise<Ack> {
   return new Promise((resolve) => {
     const socket = io(SOCKET_URL, { reconnection: false, timeout: timeoutMs });
     let done = false;

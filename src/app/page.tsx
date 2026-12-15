@@ -8,7 +8,6 @@ import {
   Toaster,
   toast,
   usePageTransition,
-  getClientId,
   socketRequest,
 } from './components/shared';
 
@@ -58,15 +57,12 @@ export default function Home() {
     if (isCreating) return;
     setIsCreating(true);
 
-    const clientId = getClientId();
-
     // Retry with a new code if the generated one happens to be taken
     for (let attempt = 0; attempt < 5; attempt++) {
       const newCode = generateRoomCode();
       const res = await socketRequest('create-room', {
         roomCode: newCode,
         ttlMinutes: duration,
-        clientId,
       });
 
       if (res.ok) {
@@ -226,7 +222,7 @@ export default function Home() {
                     disabled={isCreating}
                     className="w-full bg-orange-500 hover:bg-orange-600 disabled:opacity-60 disabled:cursor-wait text-zinc-950 font-bold text-sm py-3 rounded-xl transition-all flex items-center justify-center space-x-2 shadow-lg shadow-orange-500/20 active:scale-[0.98] cursor-pointer"
                   >
-                    <span>{isCreating ? 'Creating room...' : 'Generate Room'}</span>
+                    <span>{isCreating ? 'Creating room... (may take ~1 min if server is inactive)' : 'Generate Room'}</span>
                     {!isCreating && <ArrowRight className="w-4 h-4" />}
                   </button>
                 </form>

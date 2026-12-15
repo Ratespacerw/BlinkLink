@@ -15,7 +15,7 @@ console.log(`BlinkLink WebSocket relay running on port ${PORT}`);
 
 // ---------------------------------------------------------------------------
 // ROOM STATE (memory only - nothing is ever written to disk)
-// roomCode -> { creatorId, expiresAt, timer, members }
+// roomCode -> { expiresAt, timer, members }
 //   members: socketId -> alias, ONLY people who picked an alias and pressed
 //   "Enter Room". That is who counts as "in the room".
 // The SERVER owns the expiry time, so every client sees the same countdown.
@@ -31,11 +31,10 @@ const reply = (ack, data) => {
 };
 
 // Info every client needs about a room
-const roomInfo = (room, clientId) => ({
+const roomInfo = (room) => ({
   ok: true,
   expiresAt: room.expiresAt,
   serverNow: Date.now(), // lets each client correct for clock differences
-  isCreator: room.creatorId === clientId,
   count: room.members.size,
 });
 
@@ -54,7 +53,7 @@ io.on('connection', (socket) => {
 
   // 1. Create a room. Timer starts NOW and is shared by everyone who joins.
   socket.on('create-room', (payload, ack) => {
-    const { roomCode, ttlMinutes, clientId } = payload || {};
+    const { roomCode, ttlMinutes } = payload || {};
     const code = normalize(roomCode);
     const minutes = Number(ttlMinutes);
     const seconds =
@@ -62,12 +61,12 @@ io.on('connection', (socket) => {
         ? minutes * 60
         : 0;
 
-    if (!code || !seconds || !clientId) return reply(ack, { ok: false, error: 'invalid' });
+    if (!code || !seconds) return reply(ack, { ok: false, error: 'invalid' });
     if (rooms.has(code)) return reply(ack, { ok: false, error: 'exists' });
 
     const expiresAt = Date.now() + seconds * 1000;
     const timer = setTimeout(() => destroyRoom(code, 'expired'), seconds * 1000);
-    rooms.set(code, { creatorId: clientId, expiresAt, timer, members: new Map() });
+    rooms.set(code, { expiresAt, timer, members: new Map() });
 
     console.log(`[Room] ${code} created (${minutes}m)`);
     reply(ack, { ok: true, expiresAt, serverNow: Date.now() });
@@ -76,15 +75,15 @@ io.on('connection', (socket) => {
   // 2. Check that a room exists (used on the "pick an alias" screen, before entering).
   //    The person is NOT in the room yet and is not counted.
   socket.on('check-room', (payload, ack) => {
-    const { roomCode, clientId } = payload || {};
+    const { roomCode } = payload || {};
     const room = rooms.get(normalize(roomCode));
     if (!room) return reply(ack, { ok: false, error: 'not-found' });
-    reply(ack, roomInfo(room, clientId));
+    reply(ack, roomInfo(room));
   });
 
   // 3. Enter the room with an alias. Only now does the person count as "in the room".
   socket.on('enter-room', (payload, ack) => {
-    const { roomCode, clientId, alias } = payload || {};
+    const { roomCode, alias } = payload || {};
     const code = normalize(roomCode);
     const room = rooms.get(code);
     if (!room) return reply(ack, { ok: false, error: 'not-found' });
@@ -94,18 +93,17 @@ io.on('connection', (socket) => {
 
     const alreadyIn = room.members.has(socket.id);
     socket.join(code);
-    socket.data.clientId = clientId;
     socket.data.roomCode = code;
     room.members.set(socket.id, clean);
     console.log(`[Socket] ${clean} (${socket.id}) entered room: ${code}`);
 
     if (!alreadyIn) socket.to(code).emit('user-joined', { alias: clean });
     io.to(code).emit('room-count', room.members.size);
-    reply(ack, roomInfo(room, clientId));
+    reply(ack, roomInfo(room));
   });
 
   // 4. Broadcast message to everyone ELSE in the same room
-  //    (server checks the sender has really entered, and stamps the creator flag)
+  //    (server checks the sender has really entered the room first)
   socket.on('send-message', (payload) => {
     const { roomCode, message } = payload || {};
     const code = normalize(roomCode);
@@ -114,10 +112,7 @@ io.on('connection', (socket) => {
     if (!room || !room.members.has(socket.id)) return;
     if (!message || typeof message !== 'object') return;
 
-    socket.to(code).emit('receive-message', {
-      ...message,
-      isCreator: room.creatorId === socket.data.clientId,
-    });
+    socket.to(code).emit('receive-message', message);
   });
 
   // 5. Handle disconnection: tell the room someone left (the room itself stays alive until it expires)

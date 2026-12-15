@@ -9,7 +9,6 @@ import {
   ConfirmDialog,
   toast,
   usePageTransition,
-  getClientId,
   SOCKET_URL,
   type Ack,
 } from '../../components/shared';
@@ -21,7 +20,6 @@ interface Message {
   text: string;
   timestamp: string;
   isSelf: boolean;
-  isCreator?: boolean; // true if the sender is the person who created the room
   kind?: 'join' | 'left'; // join/left notices shown in the centre
 }
 
@@ -63,7 +61,6 @@ function RoomContent() {
   const [inputMessage, setInputMessage] = useState('');
 
   // Room state (comes from the server so everyone shares one timer)
-  const [isCreator, setIsCreator] = useState(false);
   const [expiresAtLocal, setExpiresAtLocal] = useState<number | null>(null);
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
   const [participantCount, setParticipantCount] = useState<number | null>(null);
@@ -98,7 +95,7 @@ function RoomContent() {
     setHasExpired(true);
   }, []);
 
-  // Applies timer / creator / headcount info sent by the server
+  // Applies timer / headcount info sent by the server
   const applyRoomInfo = useCallback((res: Ack) => {
     // Correct for clock differences between this device and the server,
     // so every participant counts down to the exact same moment
@@ -106,13 +103,11 @@ function RoomContent() {
     const expiry = (res.expiresAt ?? Date.now()) - offset;
     setExpiresAtLocal(expiry);
     setSecondsLeft(remainingSeconds(expiry));
-    setIsCreator(!!res.isCreator);
     if (typeof res.count === 'number') setParticipantCount(res.count);
   }, []);
 
   // WEBSOCKET CONNECTION LIFECYCLE
   useEffect(() => {
-    const clientId = getClientId();
     const socket = io(SOCKET_URL);
     socketRef.current = socket;
     let hasChecked = false;
@@ -121,7 +116,7 @@ function RoomContent() {
     const onConnect = () => {
       if (aliasRef.current) {
         // Already inside the room before the drop: re-enter under the same alias
-        socket.emit('enter-room', { roomCode, clientId, alias: aliasRef.current }, (res: Ack) => {
+        socket.emit('enter-room', { roomCode, alias: aliasRef.current }, (res: Ack) => {
           if (!res?.ok) {
             handleRoomEnded();
             return;
@@ -132,7 +127,7 @@ function RoomContent() {
         return;
       }
 
-      socket.emit('check-room', { roomCode, clientId }, (res: Ack) => {
+      socket.emit('check-room', { roomCode }, (res: Ack) => {
         if (!res?.ok) {
           if (hasChecked) {
             handleRoomEnded();
@@ -236,7 +231,7 @@ function RoomContent() {
 
     socketRef.current?.emit(
       'enter-room',
-      { roomCode, clientId: getClientId(), alias: trimmed },
+      { roomCode, alias: trimmed },
       (res: Ack) => {
         if (!res?.ok) {
           setIsEntering(false);
@@ -266,7 +261,6 @@ function RoomContent() {
       text: inputMessage.trim(),
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSelf: true,
-      isCreator,
     };
 
     // Update your own screen
@@ -445,14 +439,14 @@ function RoomContent() {
                 <div className="max-w-[80%]">
                   <div className="flex items-center space-x-2 mb-1">
                     <span className="text-[11px] font-semibold text-zinc-400">
-                      {msg.isSelf ? 'You' : msg.sender}
+                      {msg.isSelf ? (
+                        <>
+                          {msg.sender} <span className="text-emerald-400">(You)</span>
+                        </>
+                      ) : (
+                        msg.sender
+                      )}
                     </span>
-                    {/* Small title shown next to whoever created the room */}
-                    {msg.isCreator && (
-                      <span className="text-[9px] font-semibold text-orange-400 bg-orange-500/10 border border-orange-500/20 px-1.5 py-0.5 rounded-md">
-                        Room Creator
-                      </span>
-                    )}
                     <span className="text-[10px] text-zinc-600">{msg.timestamp}</span>
                   </div>
                   <div
