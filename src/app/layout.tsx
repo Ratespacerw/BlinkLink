@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "BlinkLink | Disposable Chat Rooms",
+  title: "BlinkLink",
   description:
     "Temporary chat rooms with no sign-up. Messages are never stored, and the room disappears when the timer ends.",
   icons: {
