@@ -85,6 +85,13 @@ function RoomContent() {
   const endedRef = useRef(false);
   // Alias we entered with, so we can slip back in after an automatic reconnect
   const aliasRef = useRef('');
+  // Invisible marker at the end of the chat, used to keep the newest message in view
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  // Scroll the chat (only the chat) to the newest message whenever one arrives
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages]);
 
   // Called when the room expires
   const handleRoomEnded = useCallback(() => {
@@ -301,7 +308,7 @@ function RoomContent() {
   if (!roomChecked) {
     return (
       <>
-        <div className="min-h-screen bg-[#09090b] text-zinc-500 flex items-center justify-center font-mono text-xs animate-pulse">
+        <div className="h-[100dvh] bg-[#09090b] text-zinc-500 flex items-center justify-center font-mono text-xs animate-pulse">
           Connecting...
         </div>
         <Toaster />
@@ -314,7 +321,7 @@ function RoomContent() {
     return (
       <>
         <main
-          className={`min-h-screen bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center p-6 relative overflow-hidden ${
+          className={`h-[100dvh] bg-[#09090b] text-zinc-100 flex flex-col items-center justify-center p-6 relative overflow-x-hidden overflow-y-auto ${
             leaving || isEntering ? 'bl-page-leave' : 'bl-page-enter'
           }`}
         >
@@ -366,12 +373,12 @@ function RoomContent() {
   // 2. THE CHAT ROOM
   return (
     <>
-    <main className={`min-h-screen bg-[#09090b] text-zinc-100 flex flex-col justify-between relative overflow-hidden ${leaving ? 'bl-page-leave' : 'bl-page-enter'}`}>
+    <main className={`h-[100dvh] bg-[#09090b] text-zinc-100 flex flex-col relative overflow-hidden ${leaving ? 'bl-page-leave' : 'bl-page-enter'}`}>
       {/* Ambient background glow */}
       <div className="absolute top-[-10%] left-[50%] -translate-x-1/2 w-[500px] h-[250px] bg-orange-600/10 blur-[130px] rounded-full pointer-events-none" />
 
       {/* 1. ROOM HEADER */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md px-6 py-4 flex items-center justify-between z-10 sticky top-0">
+      <header className="border-b border-zinc-800/80 bg-zinc-950/60 backdrop-blur-md px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-3 z-10 shrink-0">
         <div className="flex items-center space-x-3">
           <div>
             <div className="flex items-center space-x-2">
@@ -411,8 +418,8 @@ function RoomContent() {
       </header>
 
       {/* 2. MAIN CHAT AREA */}
-      <div className="flex-1 max-w-3xl w-full mx-auto p-4 md:p-6 flex flex-col justify-between z-10 overflow-y-auto">
-        <div className="space-y-4 flex flex-col flex-1 justify-end pb-4">
+      <div className="flex-1 min-h-0 overflow-y-auto z-10">
+        <div className="max-w-3xl w-full mx-auto min-h-full p-4 md:p-6 space-y-4 flex flex-col justify-end">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -463,10 +470,11 @@ function RoomContent() {
             </div>
           ))}
         </div>
+        <div ref={bottomRef} />
       </div>
 
       {/* 3. MESSAGE INPUT DOCK */}
-      <div className="border-t border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md p-4 sticky bottom-0 z-10">
+      <div className="border-t border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md p-3 sm:p-4 shrink-0 z-10">
         <form
           onSubmit={handleSendMessage}
           className="max-w-3xl w-full mx-auto flex items-center space-x-2"
@@ -509,7 +517,7 @@ function RoomContent() {
 // Default export wrapped in Suspense boundary
 export default function RoomPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#09090b] text-zinc-400 flex items-center justify-center font-mono text-xs">Loading secure room...</div>}>
+    <Suspense fallback={<div className="h-[100dvh] bg-[#09090b] text-zinc-400 flex items-center justify-center font-mono text-xs">Loading secure room...</div>}>
       <RoomContent />
     </Suspense>
   );  

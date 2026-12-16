@@ -110,12 +110,12 @@ export default function Home() {
 
   return (
     <>
-    <main className={`min-h-screen bg-[#09090b] text-zinc-100 flex flex-col justify-between p-6 md:p-12 relative overflow-hidden ${leaving ? 'bl-page-leave' : 'bl-page-enter'}`}>
+    <main className={`h-[100dvh] bg-[#09090b] text-zinc-100 flex flex-col justify-between p-4 md:p-6 relative overflow-x-hidden overflow-y-auto ${leaving ? 'bl-page-leave' : 'bl-page-enter'}`}>
       {/* Background ambient orange glow */}
       <div className="absolute top-[-10%] left-[50%] -translate-x-1/2 w-[600px] h-[300px] bg-orange-600/10 blur-[130px] rounded-full pointer-events-none" />
 
       {/* Navigation Bar */}
-      <header className="max-w-5xl w-full mx-auto flex items-center justify-between z-10">
+      <header className="max-w-5xl w-full mx-auto flex items-center justify-between gap-3 shrink-0 z-10">
         <div className="flex items-center space-x-2">
           <div className="bg-orange-500/10 p-2 rounded-xl border border-orange-500/20 text-orange-500">
             <Flame className="w-5 h-5 animate-pulse" />
@@ -124,33 +124,42 @@ export default function Home() {
             Blink<span className="text-orange-500">Link</span>
           </span>
         </div>
-        <div className="flex items-center space-x-1 text-xs text-zinc-400 bg-zinc-900/80 border border-zinc-800 px-3 py-1.5 rounded-full">
+        <div className="flex items-center space-x-1 text-xs text-zinc-400 bg-zinc-900/80 border border-zinc-800 px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap">
           <UserRoundX className="w-3.5 h-3.5 text-emerald-400 mr-1" />
-          <span>No accounts needed • Nothing stored</span>
+          <span className="sm:hidden">No accounts</span>
+          <span className="hidden sm:inline">No accounts needed • Nothing stored</span>
         </div>
       </header>
 
       {/* Hero Section */}
-      <div className="max-w-2xl w-full mx-auto my-auto flex flex-col items-center text-center z-10 py-12">
+      <div className="max-w-2xl w-full mx-auto my-auto flex flex-col items-center text-center z-10 py-2">
 
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight mb-4 leading-tight">
+        <h1
+          className={`text-[length:clamp(1.6rem,min(6.5dvh,7.6vw),3.75rem)] font-extrabold tracking-tight mb-2 md:mb-3 leading-tight ${
+            createdCode ? '[@media(max-height:820px)]:hidden' : ''
+          }`}
+        >
           Say what you need. <br />
           <span className="bg-gradient-to-r from-orange-400 via-amber-500 to-red-500 bg-clip-text text-transparent">
             Then let it expire.
           </span>
         </h1>
 
-        <p className="text-zinc-400 text-sm md:text-base max-w-lg mb-8 leading-relaxed">
+        <p
+          className={`text-zinc-400 text-xs md:text-sm max-w-lg mb-4 md:mb-5 leading-relaxed [@media(max-height:600px)]:hidden ${
+            createdCode ? '[@media(max-height:820px)]:hidden' : ''
+          }`}
+        >
           Temporary chat rooms with no sign-up, messages are never stored. The room disappears when the timer ends. 
           Create a room in seconds and invite others with a code, link, or QR, or join one instantly by entering its code.
         </p>
 
         {/* Action Card */}
-        <div className="w-full max-w-md bg-zinc-900/70 backdrop-blur-xl border border-zinc-800 p-6 rounded-2xl shadow-2xl">
+        <div className="w-full max-w-md bg-zinc-900/70 backdrop-blur-xl border border-zinc-800 p-4 md:p-5 rounded-2xl shadow-2xl">
           {!createdCode ? (
             <>
               {/* Tab Switcher */}
-              <div className="grid grid-cols-2 gap-1 bg-zinc-950 p-1 rounded-xl mb-6 border border-zinc-800/80">
+              <div className="grid grid-cols-2 gap-1 bg-zinc-950 p-1 rounded-xl mb-4 border border-zinc-800/80">
                 <button
                   onClick={() => setActiveTab('create')}
                   className={`py-2 text-xs font-semibold rounded-lg transition-all ${
@@ -253,7 +262,7 @@ export default function Home() {
             </>
           ) : (
             /* Created Room Screen with Code & QR */
-            <div className="space-y-6 bl-pop-in">
+            <div className="space-y-4 md:space-y-5 bl-pop-in">
               <div className="text-center">
                 <p className="text-xs text-orange-400 font-semibold tracking-wide uppercase">
                   Room is Live
