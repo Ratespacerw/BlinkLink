@@ -77,7 +77,7 @@ export default function Home() {
     toast.error("Couldn't create the room. Check your connection and try again.");
     setIsCreating(false);
   };
-
+  
   // 2. Function to handle joining an existing room
   const handleJoinRoom = (e: SyntheticEvent) => {
     e.preventDefault();
@@ -270,7 +270,6 @@ export default function Home() {
                 <h3 className="text-3xl font-mono font-bold tracking-widest text-zinc-100 mt-1">
                   {createdCode}
                 </h3>
-                <p className="text-xs text-zinc-400 mt-1">Expires in {formatDuration(duration)}</p>
               </div>
 
               {/* QR Code */}
